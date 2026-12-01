@@ -4,6 +4,7 @@ Website chụp/tải ảnh, chọn kích thước, căn chỉnh và xuất ảnh
 **Toàn bộ xử lý ảnh chạy trong trình duyệt**: không có máy chủ ứng dụng, không có cơ sở dữ liệu, ảnh không bao giờ được gửi đi.
 
 Sơ đồ trong file này viết bằng Mermaid, GitHub hiển thị trực tiếp.
+Bản HTML có ảnh chụp từng màn hình (PC và điện thoại) và mô tả chi tiết: [docs/architecture.html](docs/architecture.html).
 
 ## 1. Tổng quan
 

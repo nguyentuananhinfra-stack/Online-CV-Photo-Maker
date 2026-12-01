@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc – Ảnh Hồ Sơ (Online CV Photo Maker)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #1d4ed8; --brand-dark: #1e3a8a; --brand-soft: #eff6ff;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --canvas: #f6f7f9; --studio: #0b0f17;
+    --ok: #15803d; --ok-soft: #dcfce7; --warn: #78350f; --warn-soft: #fffbeb;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--canvas); color: var(--ink);
+    font: 16px/1.65 "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  a { color: var(--brand); }
+  code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, monospace; background: #e8edf5; padding: 0.1em 0.35em; border-radius: 5px; }
+  pre code { background: none; padding: 0; }
+  pre.code { background: var(--studio); color: #e2e8f0; padding: 18px 20px; border-radius: 14px; overflow-x: auto; font-size: 14px; line-height: 1.55; }
+
+  /* Layout */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header.top { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+  header.top .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--ink); white-space: nowrap; }
+  .logo span.mark { width: 30px; height: 30px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; color: #fff; font-size: 15px; }
+  nav.toc { display: flex; gap: 4px; overflow-x: auto; margin-left: auto; scrollbar-width: none; }
+  nav.toc a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 500; padding: 6px 10px; border-radius: 8px; }
+  nav.toc a:hover { background: var(--brand-soft); color: var(--ink); }
+
+  .hero { padding: 56px 0 40px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 600; color: var(--brand-dark); background: var(--brand-soft); padding: 4px 10px; border-radius: 999px; }
+  h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.15; margin: 14px 0 12px; letter-spacing: -0.02em; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 760px; margin: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-weight: 600; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+  .fact { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .fact b { display: block; font-size: 26px; line-height: 1.2; }
+  .fact span { color: var(--muted); font-size: 14px; }
+
+  section.block { padding: 44px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h2 small { display: block; font-size: 13px; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  h3 { font-size: 20px; margin: 34px 0 8px; }
+  h4 { font-size: 16px; margin: 18px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 22px; max-width: 820px; }
+
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .diagram { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px; overflow-x: auto; margin: 18px 0; }
+  .diagram pre.mermaid { margin: 0; display: flex; justify-content: center; font-family: inherit; }
+  .diagram figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; text-align: center; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f1f5f9; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+
+  /* Screens */
+  .screen { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 22px; align-items: start; margin: 18px 0 8px; }
+  .screen.three { grid-template-columns: minmax(0, 1fr) 220px 220px; }
+  figure.shot { margin: 0; }
+  figure.shot a { display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #fff; box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.35); transition: transform 0.15s; }
+  figure.shot a:hover { transform: translateY(-2px); }
+  figure.shot img { display: block; width: 100%; height: auto; }
+  figure.shot.phone a { border-radius: 26px; border: 6px solid #111827; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--brand-dark); background: var(--brand-soft); padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+  .explain { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+  .explain .card h4 { margin-top: 0; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 4px 0; }
+  .callout { border-radius: 14px; padding: 14px 16px; margin: 16px 0; font-size: 15px; }
+  .callout.ok { background: var(--ok-soft); color: #14532d; }
+  .callout.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid #fde68a; }
+
+  .steps-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 6px; }
+  .steps-nav a { text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-weight: 600; font-size: 15px; }
+  .steps-nav a span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 13px; margin-right: 8px; }
+
+  footer { padding: 30px 0 50px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+
+  @media (max-width: 900px) {
+    .facts { grid-template-columns: repeat(2, 1fr); }
+    .screen, .screen.three, .explain { grid-template-columns: 1fr; }
+    .screen figure.phone { max-width: 300px; margin: 0 auto; }
+    .steps-nav { grid-template-columns: repeat(2, 1fr); }
+    nav.toc { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top"><span class="mark">▣</span> Ảnh Hồ Sơ · Kiến trúc</a>
+    <nav class="toc" aria-label="Mục lục">
+      <a href="#tong-quan">Tổng quan</a>
+      <a href="#man-hinh">Màn hình</a>
+      <a href="#trang-thai">Trạng thái</a>
+      <a href="#thanh-phan">Thành phần</a>
+      <a href="#xu-ly-anh">Xử lý ảnh</a>
+      <a href="#thu-muc">Thư mục</a>
+      <a href="#trien-khai">Triển khai</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap hero">
+    <span class="eyebrow">Next.js 16 · React 19 · chạy 100% trong trình duyệt</span>
+    <h1>Kiến trúc ứng dụng Ảnh Hồ Sơ</h1>
+    <p class="lead">Website chụp hoặc tải ảnh, chọn kích thước, căn khuôn mặt và xuất ảnh hồ sơ đúng chuẩn
+      (2x3, 3x4, 4x6 cm @300 DPI, CV, LinkedIn, Upwork…). Tài liệu này mô tả từng màn hình bằng ảnh chụp thật của app,
+      luồng dữ liệu, các thành phần và cách triển khai.</p>
+    <div class="links">
+      <a class="btn primary" href="https://online-cv-photo-maker.vercel.app" target="_blank" rel="noopener">Mở app trực tuyến ↗</a>
+      <a class="btn" href="https://github.com/nguyentuananhinfra-stack/Online-CV-Photo-Maker" target="_blank" rel="noopener">Mã nguồn trên GitHub ↗</a>
+      <a class="btn" href="https://github.com/nguyentuananhinfra-stack/Online-CV-Photo-Maker/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Bản Markdown ↗</a>
+    </div>
+    <div class="facts">
+      <div class="fact"><b>4 bước</b><span>Chụp → Kích thước → Căn chỉnh → Xuất</span></div>
+      <div class="fact"><b>9 kích thước</b><span>5 ảnh giấy tờ, 4 ảnh trực tuyến</span></div>
+      <div class="fact"><b>300 DPI</b><span>Ghi thẳng vào file JPG / PNG</span></div>
+      <div class="fact"><b>0 máy chủ</b><span>Ảnh không rời khỏi máy người dùng</span></div>
+    </div>
+  </div>
+
+  <!-- ============ 1. TỔNG QUAN ============ -->
+  <section class="block" id="tong-quan">
+    <div class="wrap">
+      <h2><small>1 · Tổng quan</small>Một trang web tĩnh, mọi xử lý nằm trong trình duyệt</h2>
+      <p class="sub">Next.js được build ở chế độ <code>output: "export"</code> thành HTML/JS/CSS tĩnh và phục vụ qua CDN của Vercel.
+        Sau khi tải trang, camera, cắt ảnh, ghép tờ in và nén ZIP đều chạy bằng Web API trong tab trình duyệt.
+        Không có API, cơ sở dữ liệu hay tài khoản.</p>
+
+      <figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+    Dev["Lập trình viên"] -- "git push" --> GH["GitHub<br/>Online-CV-Photo-Maker"]
+    Dev -- "vercel deploy --prod" --> Build["Vercel build<br/>next build (static export)"]
+    Build --> CDN["Vercel CDN<br/>HTML · JS · CSS · font"]
+    User["Người dùng<br/>PC / điện thoại"] -- "HTTPS: chỉ tải trang" --> CDN
+    subgraph Browser["Trình duyệt của người dùng (mọi dữ liệu ảnh ở đây)"]
+        direction TB
+        Cam["Camera<br/>getUserMedia"] --> App["React app · Studio"]
+        Files["Ảnh trong máy<br/>chọn file / kéo thả"] --> App
+        App --> Canvas["Canvas 2D<br/>cắt · xoay · ghép tờ in"]
+        Canvas --> Out["File tải về<br/>JPG / PNG / ZIP"]
+    end
+    User --- Browser
+</pre>
+        <figcaption>Không có mũi tên nào đi từ trình duyệt về máy chủ: ảnh chỉ nằm trong bộ nhớ của tab.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Lớp</th><th>Công nghệ</th><th>Vai trò</th></tr></thead>
+          <tbody>
+            <tr><td>Framework</td><td>Next.js 16 (App Router), React 19, TypeScript</td><td>2 route tĩnh: <code>/</code> và <code>/studio</code></td></tr>
+            <tr><td>Giao diện</td><td>Tailwind CSS 4, font Be Vietnam Pro (<code>@fontsource</code>)</td><td>Mobile-first, bố cục PC từ breakpoint <code>lg</code></td></tr>
+            <tr><td>Camera</td><td><code>navigator.mediaDevices.getUserMedia</code></td><td>Xem trước trực tiếp, chụp khung hình</td></tr>
+            <tr><td>Xử lý ảnh</td><td><code>createImageBitmap</code>, Canvas 2D</td><td>Giải mã (theo EXIF), cắt, xoay, lật, ghép tờ in</td></tr>
+            <tr><td>Xuất file</td><td><code>canvas.toBlob</code> + tự ghi header DPI, <code>fflate</code></td><td>JPG/PNG 300 DPI, gói ZIP nhiều cỡ</td></tr>
+            <tr><td>Hosting</td><td>Vercel</td><td>Phục vụ file tĩnh qua HTTPS (bắt buộc để dùng camera)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. MÀN HÌNH ============ -->
+  <section class="block" id="man-hinh">
+    <div class="wrap">
+      <h2><small>2 · Giao diện</small>Từng màn hình của app</h2>
+      <p class="sub">Ảnh chụp thật từ bản build production, trên PC (1366 × 860) và điện thoại (390 × 844).
+        Người mẫu là hình minh hoạ, được đưa vào qua camera giả của Chrome nên mọi bước đều là luồng thật của app.
+        Bấm vào ảnh để xem cỡ đầy đủ.</p>
+
+      <div class="steps-nav">
+        <a href="#b1"><span>1</span>Chụp / tải ảnh</a>
+        <a href="#b2"><span>2</span>Chọn kích thước</a>
+        <a href="#b3"><span>3</span>Căn chỉnh</a>
+        <a href="#b4"><span>4</span>Xuất &amp; tải</a>
+      </div>
+
+      <!-- Home -->
+      <h3 id="trang-chu">Trang chủ <code>/</code></h3>
+      <div class="screen">
+        <figure class="shot"><a href="images/pc-home-full.webp" target="_blank"><img src="images/pc-home.webp" alt="Trang chủ trên PC" loading="lazy"></a>
+          <figcaption>PC · phần đầu trang (bấm để xem toàn trang)</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-home-full.webp" target="_blank"><img src="images/mobile-home.webp" alt="Trang chủ trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại</figcaption></figure>
+      </div>
+      <div class="explain">
+        <div class="card"><h4>Trên màn hình</h4>
+          <ul class="tight">
+            <li><b>Hero</b>: thông điệp "Chụp một lần, có đủ ảnh 2x3, 3x4, 4x6", hai nút <i>Chụp ảnh ngay</i> và <i>Tải ảnh có sẵn</i>.</li>
+            <li>Hình minh hoạ ba cỡ ảnh thẻ (<code>Portrait.tsx</code>, SVG).</li>
+            <li><b>4 bước, khoảng 1 phút</b> (<code>#how</code>), <b>Kích thước có sẵn</b> (<code>#sizes</code>, lấy từ <code>SIZE_PRESETS</code>), <b>Quyền riêng tư</b> (<code>#privacy</code>).</li>
+            <li>Trên điện thoại có thanh nút cố định ở cuối màn hình: <i>Tải ảnh lên</i> · <i>Chụp ảnh</i>.</li>
+          </ul></div>
+        <div class="card"><h4>Kỹ thuật</h4>
+          <ul class="tight">
+            <li><code>src/app/page.tsx</code> là Server Component, được dựng sẵn thành HTML tĩnh.</li>
+            <li>Các nút dẫn tới <code>/studio?mode=camera</code> hoặc <code>/studio?mode=upload</code>; Studio đọc <code>mode</code> để biết có tự mở camera không.</li>
+            <li>Metadata SEO và <code>lang="vi"</code> khai báo trong <code>src/app/layout.tsx</code>.</li>
+          </ul></div>
+      </div>
+
+      <!-- Step 1 -->
+      <h3 id="b1"><span class="tag">Bước 1</span>Chụp ảnh bằng camera</h3>
+      <div class="screen three">
+        <figure class="shot"><a href="images/pc-1-camera.webp" target="_blank"><img src="images/pc-1-camera.webp" alt="Chụp ảnh trên PC" loading="lazy"></a>
+          <figcaption>PC · camera và hướng dẫn chụp bên phải</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-1-camera.webp" target="_blank"><img src="images/mobile-1-camera.webp" alt="Chụp ảnh trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại · camera</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-1-tips.webp" target="_blank"><img src="images/mobile-1-tips.webp" alt="Hướng dẫn chụp trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại · nút (?) mở hướng dẫn</figcaption></figure>
+      </div>
+      <div class="explain">
+        <div class="card"><h4>Trên màn hình</h4>
+          <ul class="tight">
+            <li><b>Khung oval xanh</b> để đặt khuôn mặt, <b>vạch đứt</b> cho vai, <b>lưới 3×3</b> (bật/tắt bằng <i>Lưới căn</i>).</li>
+            <li><b>Hẹn giờ 3s</b>: đếm ngược trước khi chụp.</li>
+            <li>Hàng nút dưới: chọn ảnh từ thư viện · nút chụp · đổi camera trước/sau (chỉ bật khi máy có nhiều camera).</li>
+            <li>PC có panel <b>Hướng dẫn chụp ảnh</b> (ánh sáng, phông nền, tư thế, khoảng cách); điện thoại mở cùng nội dung bằng nút (?).</li>
+            <li>Kéo thả file ảnh vào khung cũng được.</li>
+          </ul></div>
+        <div class="card"><h4>Kỹ thuật – <code>CaptureStep.tsx</code></h4>
+          <ul class="tight">
+            <li>Xin camera ở tỉ lệ 4:3 theo hướng cầm máy (dọc 1440×1920, ngang 1920×1440): đây là góc nhìn rộng nhất của cảm biến điện thoại.</li>
+            <li>Nếu trình duyệt hỗ trợ, đưa <code>zoom</code> về mức nhỏ nhất.</li>
+            <li>Khung xem trước co theo đúng tỉ lệ video (<code>ResizeObserver</code> + <code>object-contain</code>): <b>không cắt hình</b>, những gì thấy là ảnh sẽ lưu. Ở ảnh điện thoại, phần trống phía trên là do khung hình 3:4 ngắn hơn vùng hiển thị.</li>
+            <li>Camera trước được lật gương khi xem, nhưng ảnh lưu không lật.</li>
+          </ul></div>
+      </div>
+
+      <figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+    A["Mở camera"] --> B["getUserMedia<br/>4:3 theo hướng máy"]
+    B --> C["Zoom về min<br/>(nếu hỗ trợ)"]
+    C --> D["Video object-contain<br/>khung co theo tỉ lệ"]
+    D --> E["Oval + vạch vai + lưới<br/>nằm trong hình"]
+    E --> F["Chụp (hẹn giờ 3s)<br/>vẽ khung hình → PNG"]
+    G["Chọn file / kéo thả<br/>JPG · PNG · WEBP"] --> H
+    F --> H["loadImageFile<br/>createImageBitmap theo EXIF"]
+    H --> I["Xem lại → Dùng ảnh này"]
+</pre>
+        <figcaption>Hai nguồn ảnh (camera, file) đều đi qua <code>loadImageFile</code> và trở thành một <code>SourceImage</code>.</figcaption>
+      </figure>
+
+      <h3><span class="tag">Bước 1</span>Xem lại ảnh vừa chụp</h3>
+      <div class="screen">
+        <figure class="shot"><a href="images/pc-1-review.webp" target="_blank"><img src="images/pc-1-review.webp" alt="Xem lại ảnh trên PC" loading="lazy"></a>
+          <figcaption>PC</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-1-review.webp" target="_blank"><img src="images/mobile-1-review.webp" alt="Xem lại ảnh trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại</figcaption></figure>
+      </div>
+      <p>Ảnh gốc được vẽ bằng <code>BitmapCanvas</code>, kèm kích thước pixel thật. <i>Chụp / chọn lại</i> quay về camera; <i>Dùng ảnh này</i> gọi <code>onSource()</code>: Studio giữ ảnh mới, giải phóng ảnh cũ (<code>bitmap.close()</code>), xoá các phép căn chỉnh cũ và sang bước 2.</p>
+
+      <!-- Step 2 -->
+      <h3 id="b2"><span class="tag">Bước 2</span>Chọn kích thước</h3>
+      <div class="screen three">
+        <figure class="shot"><a href="images/pc-2-size.webp" target="_blank"><img src="images/pc-2-size.webp" alt="Chọn kích thước trên PC" loading="lazy"></a>
+          <figcaption>PC · đã chọn 3x4, 4x6 và LinkedIn</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-2-size.webp" target="_blank"><img src="images/mobile-2-size.webp" alt="Chọn kích thước giấy tờ trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại · tab Ảnh giấy tờ</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-2-size-online.webp" target="_blank"><img src="images/mobile-2-size-online.webp" alt="Chọn kích thước trực tuyến trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại · tab Trực tuyến</figcaption></figure>
+      </div>
+      <div class="explain">
+        <div class="card"><h4>Trên màn hình</h4>
+          <ul class="tight">
+            <li>Mỗi thẻ là một ô chọn (<code>role="checkbox"</code>) ghi tên, công dụng, tỉ lệ và số pixel.</li>
+            <li>Chọn được <b>nhiều cỡ cùng lúc</b>; mỗi cỡ sẽ được căn chỉnh riêng ở bước 3.</li>
+            <li>PC hiện cả hai nhóm và ảnh gốc ở cột phải; điện thoại chia hai tab <i>Ảnh giấy tờ</i> / <i>Trực tuyến</i>.</li>
+          </ul></div>
+        <div class="card"><h4>Kỹ thuật – <code>SizeStep.tsx</code>, <code>lib/sizes.ts</code></h4>
+          <ul class="tight">
+            <li>Danh sách cỡ là <code>SIZE_PRESETS</code>; ảnh in tính pixel bằng <code>mmToPx(mm) = mm / 25,4 × 300</code>.</li>
+            <li>Kết quả chọn được lưu ở <code>Studio.selected</code> (mặc định <code>["3x4"]</code>).</li>
+          </ul></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Kích thước</th><th>Tỉ lệ</th><th>File xuất</th><th>Dùng cho</th></tr></thead>
+          <tbody>
+            <tr><td>Giấy tờ</td><td>2x3 cm</td><td>2:3</td><td>236 × 354 px @300 DPI</td><td>Hồ sơ, thẻ học sinh</td></tr>
+            <tr><td>Giấy tờ</td><td>3x4 cm</td><td>3:4</td><td>354 × 472 px @300 DPI</td><td>CCCD, hồ sơ xin việc</td></tr>
+            <tr><td>Giấy tờ</td><td>4x6 cm</td><td>2:3</td><td>472 × 709 px @300 DPI</td><td>Hộ chiếu, giấy tờ</td></tr>
+            <tr><td>Giấy tờ</td><td>Vuông 1:1</td><td>1:1</td><td>800 × 800 px</td><td>Ảnh đại diện chung</td></tr>
+            <tr><td>Giấy tờ</td><td>Chân dung 4:5</td><td>4:5</td><td>800 × 1000 px</td><td>CV dạng thiết kế, in ấn</td></tr>
+            <tr><td>Trực tuyến</td><td>CV / Resume</td><td>3:4</td><td>600 × 800 px</td><td>Chèn vào Word, PDF</td></tr>
+            <tr><td>Trực tuyến</td><td>LinkedIn</td><td>1:1</td><td>800 × 800 px</td><td>Ảnh hồ sơ</td></tr>
+            <tr><td>Trực tuyến</td><td>Upwork</td><td>1:1</td><td>800 × 800 px</td><td>Ảnh hồ sơ</td></tr>
+            <tr><td>Trực tuyến</td><td>Hồ sơ tuyển dụng</td><td>3:4</td><td>600 × 800 px</td><td>TopCV, VietnamWorks…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Step 3 -->
+      <h3 id="b3"><span class="tag">Bước 3</span>Căn chỉnh từng kích thước</h3>
+      <div class="screen">
+        <figure class="shot"><a href="images/pc-3-crop.webp" target="_blank"><img src="images/pc-3-crop.webp" alt="Căn chỉnh trên PC" loading="lazy"></a>
+          <figcaption>PC · danh sách cỡ, khung cắt, bảng kiểm tra độ phân giải</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-3-crop.webp" target="_blank"><img src="images/mobile-3-crop.webp" alt="Căn chỉnh trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại</figcaption></figure>
+      </div>
+      <div class="explain">
+        <div class="card"><h4>Trên màn hình</h4>
+          <ul class="tight">
+            <li><b>Khung cắt</b> đúng tỉ lệ cỡ đang chọn, oval vàng gợi ý vị trí mặt và vạch vai.</li>
+            <li>Kéo để di chuyển, cuộn chuột / chụm hai ngón để phóng to, phím mũi tên để chỉnh từng chút.</li>
+            <li>Thanh <b>Thu phóng</b> (50–500%), <b>Xoay nghiêng</b>, nút <i>Xoay 90°</i>, <i>Lật ngang</i>, <i>Căn giữa</i>, <i>Đặt lại</i>.</li>
+            <li><b>Kiểm tra độ phân giải</b>: vùng cắt từ ảnh gốc, số pixel cần và DPI khi in (ví dụ ≈ 610 DPI → "Đủ nét để in").</li>
+            <li><b>Xem trước cỡ thật</b> ở góc dưới (PC).</li>
+          </ul></div>
+        <div class="card"><h4>Kỹ thuật – <code>CropStep.tsx</code>, <code>Cropper.tsx</code>, <code>QualityPanel.tsx</code></h4>
+          <ul class="tight">
+            <li>Mỗi cỡ có một <code>CropTransform { zoom, panX, panY, rotation, flip }</code> riêng trong <code>Studio.transforms</code>.</li>
+            <li><code>zoom = 1</code> nghĩa là ảnh vừa phủ kín khung; <code>pan</code> đo bằng pixel ảnh gốc nên không phụ thuộc kích thước màn hình.</li>
+            <li><code>assessQuality()</code>: ảnh in ≥ 300 DPI là tốt, ≥ 200 tạm được, thấp hơn thì cảnh báo; ảnh online so với <code>px</code> và <code>minPx</code>.</li>
+          </ul></div>
+      </div>
+
+      <!-- Step 4 -->
+      <h3 id="b4"><span class="tag">Bước 4</span>Xuất và tải về</h3>
+      <div class="screen">
+        <figure class="shot"><a href="images/pc-4-export.webp" target="_blank"><img src="images/pc-4-export.webp" alt="Xuất tờ in trên PC" loading="lazy"></a>
+          <figcaption>PC · tờ in 10×15 cm (4R) với 8 ảnh 3x4, có vạch cắt</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-4-export.webp" target="_blank"><img src="images/mobile-4-export.webp" alt="Xuất ảnh trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại · nút tải luôn ở cuối màn hình</figcaption></figure>
+      </div>
+      <div class="screen">
+        <figure class="shot"><a href="images/pc-4-export-zip.webp" target="_blank"><img src="images/pc-4-export-zip.webp" alt="Xuất gói ZIP trên PC" loading="lazy"></a>
+          <figcaption>PC · gói .zip tất cả cỡ đã chọn</figcaption></figure>
+        <figure class="shot phone"><a href="images/mobile-4-export-zip.webp" target="_blank"><img src="images/mobile-4-export-zip.webp" alt="Xuất gói ZIP trên điện thoại" loading="lazy"></a>
+          <figcaption>Điện thoại · gói .zip</figcaption></figure>
+      </div>
+      <div class="explain">
+        <div class="card"><h4>Trên màn hình</h4>
+          <ul class="tight">
+            <li>Chọn <b>kích thước</b> đang xem (3x4 / 4x6 / LinkedIn).</li>
+            <li><b>Kiểu tải</b>: <i>Ảnh đơn</i> · <i>Tờ in</i> (chỉ cho ảnh in, khổ 10×15 cm hoặc A4) · <i>Tất cả cỡ đã chọn (.zip)</i>.</li>
+            <li><b>Định dạng</b> JPG / PNG và <b>chất lượng JPG</b> (mặc định 92).</li>
+            <li>Bảng thông số: kích thước in, kích thước pixel, độ phân giải, dung lượng file thật.</li>
+            <li>Nhắc người dùng in ở "Kích thước thực / 100%" để ảnh ra đúng cỡ.</li>
+          </ul></div>
+        <div class="card"><h4>Kỹ thuật – <code>ExportStep.tsx</code></h4>
+          <ul class="tight">
+            <li>Mỗi lần đổi tuỳ chọn, file thật được dựng lại sau 200 ms, nên dung lượng và ảnh xem trước luôn đúng với file tải về.</li>
+            <li>Tờ in: <code>sheetLayout()</code> thử cả hai chiều giấy (lề 4 mm, khe 2 mm) để xếp nhiều ảnh nhất, rồi vẽ vạch cắt.</li>
+            <li>DPI được ghi thẳng vào file: header JFIF cho JPG, chunk <code>pHYs</code> cho PNG.</li>
+            <li>ZIP dùng <code>fflate</code> ở mức nén 0, vì ảnh đã được nén sẵn.</li>
+          </ul></div>
+      </div>
+
+      <figure class="diagram">
+<pre class="mermaid">
+flowchart LR
+    S["source + transform"] --> M{"Kiểu tải"}
+    M -- "Ảnh đơn" --> R1["renderPhoto<br/>outputSize"]
+    M -- "Tờ in 4R / A4" --> R2["sheetLayout + renderSheet<br/>xếp lưới, vạch cắt"]
+    M -- "Gói .zip" --> R3["renderPhoto cho<br/>từng cỡ đã chọn"]
+    R1 --> E["encodeCanvas<br/>JPG/PNG + 300 DPI"]
+    R2 --> E
+    R3 --> E2["encodeCanvas từng file"] --> Z["zipFiles (fflate)"]
+    E --> D["downloadBlob"]
+    Z --> D
+</pre>
+        <figcaption>Luồng xuất file ở bước 4.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ 3. TRẠNG THÁI ============ -->
+  <section class="block" id="trang-thai">
+    <div class="wrap">
+      <h2><small>3 · Luồng và trạng thái</small>Studio là một máy trạng thái 4 bước</h2>
+      <p class="sub"><code>Studio.tsx</code> giữ toàn bộ state bằng <code>useState</code> và chỉ hiển thị một bước tại một thời điểm.
+        Không dùng thư viện quản lý state, không lưu gì xuống máy: tải lại trang là bắt đầu lại.</p>
+      <figure class="diagram">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> Capture: /studio?mode=camera hoặc upload
+    Capture --> Size: onSource(ảnh) · xoá căn chỉnh cũ
+    Size --> Capture: onBack
+    Size --> Crop: onNext (≥ 1 cỡ)
+    Crop --> Size: onBack
+    Crop --> Export: onNext
+    Export --> Crop: onBack
+    Export --> Capture: onRestart · giải phóng ảnh
+    Capture: B1 · Chụp / tải ảnh
+    Size: B2 · Chọn kích thước
+    Crop: B3 · Căn chỉnh
+    Export: B4 · Xuất và tải
+</pre>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>State</th><th>Kiểu</th><th>Ý nghĩa</th></tr></thead>
+          <tbody>
+            <tr><td><code>step</code></td><td><code>1 | 2 | 3 | 4</code></td><td>Bước đang hiển thị</td></tr>
+            <tr><td><code>source</code></td><td><code>SourceImage | null</code></td><td>Ảnh gốc đã giải mã (<code>ImageBitmap</code>). Chỉ giữ một ảnh, ảnh cũ được <code>close()</code></td></tr>
+            <tr><td><code>selected</code></td><td><code>string[]</code></td><td>Id các cỡ đã chọn (mặc định <code>3x4</code>)</td></tr>
+            <tr><td><code>transforms</code></td><td><code>Record&lt;id, CropTransform&gt;</code></td><td>Căn chỉnh riêng cho từng cỡ</td></tr>
+            <tr><td><code>active</code></td><td><code>string</code></td><td>Cỡ đang căn chỉnh / xem trước</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. THÀNH PHẦN ============ -->
+  <section class="block" id="thanh-phan">
+    <div class="wrap">
+      <h2><small>4 · Thành phần</small>Cây component và các module dùng chung</h2>
+      <p class="sub">Các bước chỉ nhận dữ liệu và callback qua props; mọi phép tính ảnh nằm trong <code>lib/</code> để màn hình và file xuất dùng chung một công thức.</p>
+      <figure class="diagram">
+<pre class="mermaid">
+flowchart TB
+    Layout["app/layout.tsx<br/>html lang=vi · metadata"] --> Home["app/page.tsx<br/>Trang chủ /"]
+    Layout --> StudioPage["app/studio/page.tsx<br/>Suspense"]
+    StudioPage --> Studio["Studio.tsx<br/>state + điều hướng bước"]
+    Studio --> Capture["CaptureStep"]
+    Studio --> SizeS["SizeStep"]
+    Studio --> CropS["CropStep"]
+    Studio --> ExportS["ExportStep"]
+    Capture --> BC["BitmapCanvas"]
+    SizeS --> BC
+    CropS --> Cropper["Cropper<br/>kéo · pinch · phím"]
+    CropS --> QP["QualityPanel"]
+    CropS --> PP["PhotoPreview"]
+    ExportS --> PP
+    ExportS --> QP
+    Capture & SizeS & CropS --> SH["StepHeader / MobileBar"]
+    subgraph lib["src/lib"]
+        Sizes["sizes.ts<br/>SIZE_PRESETS · mmToPx · PAPERS"]
+        Imaging["imaging.ts<br/>tải · biến đổi · render · DPI · ZIP"]
+    end
+    Home -.-> Sizes
+    SizeS -.-> Sizes
+    Capture -.-> Imaging
+    Cropper -.-> Imaging
+    PP -.-> Imaging
+    QP -.-> Imaging
+    ExportS -.-> Imaging
+</pre>
+        <figcaption>Nét liền: component cha → con. Nét đứt: dùng hàm trong <code>src/lib</code>.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ 5. XỬ LÝ ẢNH ============ -->
+  <section class="block" id="xu-ly-anh">
+    <div class="wrap">
+      <h2><small>5 · Xử lý ảnh</small>Một công thức cho cả màn hình và file xuất</h2>
+      <p class="sub">Khung cắt trên màn hình, ảnh xem trước, file đơn và tờ in đều vẽ bằng <code>drawCropped()</code> với cùng
+        <code>frameScale()</code>, nên ảnh tải về khớp với những gì người dùng đã căn chỉnh.</p>
+      <figure class="diagram">
+<pre class="mermaid">
+flowchart TD
+    FS["frameScale(src, W, H, zoom, rotation)<br/>= max(W/sw, H/sh) × zoom<br/>xoay 90° thì đổi sw và sh"]
+    FS --> DC["drawCropped(ctx, src, t, x, y, W, H)<br/>clip → nền trắng → dịch tâm + pan<br/>→ xoay → lật → scale → drawImage"]
+    DC --> PP["PhotoPreview (màn hình)"]
+    DC --> RP["renderPhoto (một ảnh)"]
+    DC --> RS["renderSheet (tờ in)"]
+    FS --> CSW["cropSourceWidth"] --> AQ["assessQuality"]
+    CSW --> OS["outputSize<br/>ảnh in: đúng px 300 DPI<br/>online: không phóng to quá ảnh gốc"]
+</pre>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hàm (<code>lib/imaging.ts</code>)</th><th>Việc làm</th></tr></thead>
+          <tbody>
+            <tr><td><code>loadImageFile</code></td><td>Kiểm tra định dạng (JPG/PNG/WEBP), giải mã thành <code>ImageBitmap</code> theo hướng EXIF</td></tr>
+            <tr><td><code>frameScale</code>, <code>cropSourceWidth</code></td><td>Tỉ lệ pixel xuất / pixel gốc cho một khung</td></tr>
+            <tr><td><code>assessQuality</code></td><td>Mức <code>good / ok / low</code> và DPI hiệu dụng khi in</td></tr>
+            <tr><td><code>outputSize</code>, <code>renderPhoto</code></td><td>Kích thước và canvas của một ảnh</td></tr>
+            <tr><td><code>sheetLayout</code>, <code>renderSheet</code></td><td>Xếp nhiều ảnh lên khổ 10×15 cm hoặc A4, vẽ vạch cắt</td></tr>
+            <tr><td><code>setJpegDpi</code>, <code>setPngDpi</code></td><td>Ghi DPI vào header JFIF / chunk <code>pHYs</code> (tự tính CRC32)</td></tr>
+            <tr><td><code>encodeCanvas</code></td><td>Canvas → Blob JPG/PNG có DPI</td></tr>
+            <tr><td><code>zipFiles</code>, <code>downloadBlob</code>, <code>fileName</code></td><td>Đóng gói ZIP, tải về, đặt tên file (<code>anh-the-3x4cm-300dpi.jpg</code>…)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. THƯ MỤC ============ -->
+  <section class="block" id="thu-muc">
+    <div class="wrap">
+      <h2><small>6 · Mã nguồn</small>Cấu trúc thư mục</h2>
+<pre class="code"><code>web/
+├── next.config.ts          # output: "export", trailingSlash, Tailwind qua Turbopack
+├── ARCHITECTURE.md         # bản Markdown của tài liệu này
+├── docs/
+│   ├── architecture.html   # tài liệu này
+│   └── images/             # ảnh chụp màn hình PC và điện thoại
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx      # &lt;html lang="vi"&gt;, metadata, viewport
+│   │   ├── globals.css     # Tailwind + màu/font của hệ thiết kế (@theme)
+│   │   ├── page.tsx        # Trang chủ /
+│   │   └── studio/page.tsx # /studio, bọc &lt;Studio/&gt; trong &lt;Suspense&gt;
+│   ├── components/
+│   │   ├── Logo.tsx, Portrait.tsx, icons.tsx
+│   │   └── studio/
+│   │       ├── Studio.tsx        # máy trạng thái 4 bước
+│   │       ├── CaptureStep.tsx   # B1: camera / tải ảnh
+│   │       ├── SizeStep.tsx      # B2: chọn kích thước
+│   │       ├── CropStep.tsx      # B3: căn chỉnh
+│   │       ├── Cropper.tsx       #     khung cắt tương tác
+│   │       ├── QualityPanel.tsx  #     kiểm tra độ phân giải
+│   │       ├── ExportStep.tsx    # B4: ảnh đơn / tờ in / ZIP
+│   │       ├── PhotoPreview.tsx, BitmapCanvas.tsx, StepHeader.tsx
+│   └── lib/
+│       ├── sizes.ts        # kích thước, mm → px @300 DPI, khổ giấy
+│       └── imaging.ts      # tải ảnh, biến đổi, render, DPI, ZIP, tải về
+└── public/</code></pre>
+
+      <h3>Hệ thiết kế</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Token (<code>globals.css</code>)</th><th>Giá trị</th><th>Dùng cho</th></tr></thead>
+          <tbody>
+            <tr><td><code>--color-brand</code></td><td><span style="color:#1d4ed8">■</span> #1D4ED8</td><td>Nút chính, bước hiện tại</td></tr>
+            <tr><td><code>--color-ink</code> / <code>--color-muted</code></td><td>#0F172A / #475569</td><td>Chữ chính / phụ</td></tr>
+            <tr><td><code>--color-canvas</code></td><td>#F6F7F9</td><td>Nền trang sáng (PC)</td></tr>
+            <tr><td><code>--color-studio</code></td><td><span style="color:#0b0f17">■</span> #0B0F17</td><td>Nền tối của studio trên điện thoại</td></tr>
+            <tr><td>Font</td><td>Be Vietnam Pro</td><td>Toàn bộ giao diện, hỗ trợ tiếng Việt</td></tr>
+            <tr><td>Kích thước chạm</td><td>≥ 44 px</td><td>Mọi nút trên điện thoại</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 7. TRIỂN KHAI ============ -->
+  <section class="block" id="trien-khai">
+    <div class="wrap">
+      <h2><small>7 · Vận hành</small>Bảo mật, phát triển và triển khai</h2>
+      <div class="explain">
+        <div class="card"><h4>Bảo mật và quyền riêng tư</h4>
+          <ul class="tight">
+            <li>Không có API, cookie hay tài khoản; ảnh không được tải lên đâu cả.</li>
+            <li>Camera chỉ chạy trên HTTPS (Vercel) hoặc <code>localhost</code>; người dùng có thể từ chối và tải ảnh lên thay thế.</li>
+            <li>Chỉ giữ một <code>ImageBitmap</code> trong bộ nhớ; URL xem trước được <code>revokeObjectURL</code>.</li>
+            <li>App không cần biến môi trường. <code>.env*</code> và <code>.vercel/</code> nằm trong <code>.gitignore</code>.</li>
+          </ul></div>
+        <div class="card"><h4>Lệnh thường dùng</h4>
+<pre class="code"><code>npm install
+npm run dev      # http://localhost:3000
+npm run build    # xuất trang tĩnh ra out/
+npm run lint
+npx vercel deploy --prod</code></pre></div>
+      </div>
+      <figure class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+    participant Dev as Lập trình viên
+    participant Git as GitHub
+    participant CLI as Vercel CLI
+    participant V as Vercel
+    Dev->>Git: git push origin main
+    Dev->>CLI: vercel deploy --prod
+    CLI->>V: tải mã nguồn
+    V->>V: npm install, next build (static export)
+    V-->>Dev: https://online-cv-photo-maker.vercel.app
+</pre>
+        <figcaption>Repo chưa nối với Vercel qua GitHub nên mỗi lần cập nhật cần chạy <code>vercel deploy --prod</code>. Nối repo trong trang Vercel thì mỗi lần push sẽ tự deploy.</figcaption>
+      </figure>
+      <div class="callout warn">Ảnh chụp màn hình trong tài liệu được tạo tự động từ bản build production bằng Chrome headless với camera giả. Khi giao diện thay đổi, hãy chụp lại để tài liệu không lệch với app.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Ảnh Hồ Sơ · Online CV Photo Maker · Tài liệu kiến trúc · Cập nhật 01/12/2026</div>
+</footer>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
+    themeVariables: {
+      primaryColor: "#eff6ff", primaryBorderColor: "#1d4ed8", primaryTextColor: "#0f172a",
+      lineColor: "#64748b", secondaryColor: "#f1f5f9", tertiaryColor: "#f8fafc",
+      clusterBkg: "#f8fafc", clusterBorder: "#cbd5e1", fontSize: "15px"
+    },
+    flowchart: { curve: "basis", padding: 14 }
+  });
+</script>
+</body>
+</html>
