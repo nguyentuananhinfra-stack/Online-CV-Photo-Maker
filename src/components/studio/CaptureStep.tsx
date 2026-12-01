@@ -53,6 +53,28 @@ export function CaptureStep({
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [showTips, setShowTips] = useState(false);
+  // The preview shows the whole camera frame (no cropping), so it is sized to the
+  // video's aspect ratio and fitted inside the available area.
+  const areaRef = useRef<HTMLDivElement>(null);
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const [videoRatio, setVideoRatio] = useState(0);
+
+  useEffect(() => {
+    const el = areaRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setArea({ w: width, h: height });
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pending]);
+
+  const frame = (() => {
+    if (!videoRatio || !area.w || !area.h) return null;
+    const w = Math.min(area.w, area.h * videoRatio);
+    return { width: Math.floor(w), height: Math.floor(w / videoRatio) };
+  })();
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -71,11 +93,26 @@ export function CaptureStep({
       streamRef.current?.getTracks().forEach((t) => t.stop());
       setCam("starting");
       try {
+        // Ask for 4:3, the full field of view of phone sensors (16:9 and 4K modes are
+        // cropped, which looks zoomed in), turned to match how the screen is held.
+        const portrait = window.matchMedia("(orientation: portrait)").matches;
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: face, width: { ideal: 3840 }, height: { ideal: 2160 } },
+          video: {
+            facingMode: face,
+            width: { ideal: portrait ? 1440 : 1920 },
+            height: { ideal: portrait ? 1920 : 1440 },
+          },
           audio: false,
         });
         streamRef.current = stream;
+        // Some phones open the camera with a digital zoom applied: reset it to the widest.
+        const track = stream.getVideoTracks()[0];
+        const zoom = (track?.getCapabilities?.() as { zoom?: { min: number } } | undefined)?.zoom;
+        if (track && zoom) {
+          await track
+            .applyConstraints({ advanced: [{ zoom: zoom.min } as MediaTrackConstraintSet] })
+            .catch(() => {});
+        }
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {});
@@ -270,6 +307,7 @@ export function CaptureStep({
       <main className="flex flex-1 flex-col gap-6 lg:mx-auto lg:w-full lg:max-w-6xl lg:flex-row lg:items-start lg:p-8">
         <section className="flex min-w-0 flex-1 flex-col">
           <div
+            ref={areaRef}
             className={`relative mx-4 flex flex-1 items-center justify-center overflow-hidden rounded-3xl bg-slate-800 lg:mx-0 lg:h-[64vh] lg:flex-none ${
               dragOver ? "ring-4 ring-brand" : ""
             }`}
@@ -284,26 +322,42 @@ export function CaptureStep({
               onFiles(e.dataTransfer.files);
             }}
           >
-            <video
-              ref={videoRef}
-              playsInline
-              muted
-              className={`absolute inset-0 size-full object-cover ${camActive ? "" : "hidden"} ${
-                facing === "user" ? "-scale-x-100" : ""
-              }`}
-            />
+            {/* The whole camera frame, exactly what will be saved. Guides sit inside it. */}
+            <div
+              className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 overflow-hidden ${camActive ? "" : "hidden"}`}
+              style={frame ?? { width: "100%", height: "100%" }}
+            >
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                onLoadedMetadata={(e) => {
+                  const v = e.currentTarget;
+                  if (v.videoWidth && v.videoHeight) setVideoRatio(v.videoWidth / v.videoHeight);
+                }}
+                onResize={(e) => {
+                  const v = e.currentTarget;
+                  if (v.videoWidth && v.videoHeight) setVideoRatio(v.videoWidth / v.videoHeight);
+                }}
+                className={`size-full object-contain ${facing === "user" ? "-scale-x-100" : ""}`}
+              />
+              {camActive && (
+                <>
+                  <div className="pointer-events-none absolute top-[13%] left-1/2 aspect-[3/4] h-[46%] max-w-[80%] -translate-x-1/2 rounded-[50%] border-[3px] border-green-400" />
+                  <div className="pointer-events-none absolute top-[62%] right-[10%] left-[10%] border-t-2 border-dashed border-white/80" />
+                  {grid && (
+                    <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
+                      {Array.from({ length: 9 }).map((_, i) => (
+                        <div key={i} className="border-[0.5px] border-white/25" />
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
 
             {camActive && (
               <>
-                <div className="pointer-events-none absolute top-[13%] left-1/2 h-[46%] w-[min(56%,320px)] -translate-x-1/2 rounded-[50%] border-[3px] border-green-400" />
-                <div className="pointer-events-none absolute top-[62%] right-[10%] left-[10%] border-t-2 border-dashed border-white/80" />
-                {grid && (
-                  <div className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
-                    {Array.from({ length: 9 }).map((_, i) => (
-                      <div key={i} className="border-[0.5px] border-white/25" />
-                    ))}
-                  </div>
-                )}
                 <div className="absolute inset-x-3 bottom-3 rounded-[14px] bg-black/60 px-3 py-2.5 text-[13px] leading-snug text-white">
                   Đặt khuôn mặt vào khung oval, vai chạm vạch đứt. Nhìn thẳng, ánh sáng chiếu từ phía trước.
                 </div>
